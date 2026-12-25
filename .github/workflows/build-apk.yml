@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -19,8 +20,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -28,8 +27,30 @@ jobs:
       - name: Extract project
         run: unzip -o atelier-android.zip -d project
 
+      - name: Fix repositories
+        run: |
+          cat > project/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          rootProject.name = 'Atelier'
+          include ':app'
+          EOF
+
       - name: Build APK
-        run: gradle -p project :app:assembleDebug --stacktrace
+        run: gradle -p project :app:assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
